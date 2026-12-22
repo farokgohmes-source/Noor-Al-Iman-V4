@@ -3,41 +3,49 @@ name: Build Noor Al Iman V4
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches:
+      - main
 
 jobs:
   build:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Download project
+      - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Install Java
+      - name: Setup Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Extract ZIP
+      - name: Extract Project
         run: |
-          mkdir project
-          unzip -q *.zip -d project
-          find project -name pubspec.yaml
+          mkdir -p project
+          ZIP=$(find . -maxdepth 1 -name '*.zip' | head -1)
+          test -n "$ZIP"
+          unzip -q "$ZIP" -d project
 
-      - name: Install Flutter
+      - name: Find Flutter Project
+        run: |
+          FILE=$(find project -name pubspec.yaml | head -1)
+          test -n "$FILE"
+          echo "PROJECT_DIR=$(dirname "$FILE")" >> "$GITHUB_ENV"
+
+      - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
           channel: stable
 
       - name: Build APK
         run: |
-          cd "$(dirname "$(find project -name pubspec.yaml | head -1)")"
+          cd "$PROJECT_DIR"
           flutter pub get
           flutter build apk --release
 
-      - name: Save APK
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Noor-Al-Iman-V4
-          path: project/**/build/app/outputs/flutter-apk/app-release.apk
+          name: Noor-Al-Iman-V4-APK
+          path: ${{ env.PROJECT_DIR }}/build/app/outputs/flutter-apk/app-release.apk
