@@ -37,7 +37,10 @@ jobs:
         uses: subosito/flutter-action@v2
         with:
           channel: stable
-
+      - name: Fix dependencies
+        run: |
+          sed -i 's/quran: \^1.4.1/quran: ^1.3.1/' "$PROJECT_DIR/pubspec.yaml"
+          sed -i 's/flutter_lints: \^4.0.0/flutter_lints: \^6.0.0/' "$PROJECT_DIR/pubspec.yaml"
       - name: Build APK
         run: |
           cd "$PROJECT_DIR"
